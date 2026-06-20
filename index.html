@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoneyBoost</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#0b1220;
+color:white;
+transition:0.3s;
+}
+
+header{
+background:#f97316;
+padding:15px;
+text-align:center;
+font-weight:bold;
+position:relative;
+}
+
+.card{
+background:#111827;
+margin:15px;
+padding:15px;
+border-radius:12px;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin-top:8px;
+border:none;
+border-radius:8px;
+background:#1f2937;
+color:white;
+}
+
+button{
+width:100%;
+padding:12px;
+border:0;
+border-radius:10px;
+margin-top:10px;
+background:#f97316;
+color:white;
+font-weight:bold;
+}
+
+.small{font-size:13px;opacity:0.8;}
+
+.hidden{display:none;}
+
+/* LIGHT MODE */
+.light{
+background:#f1f5f9;
+color:#111;
+}
+
+.light header{
+background:#fb923c;
+color:#111;
+}
+
+.light .card{
+background:white;
+color:#111;
+}
+
+.light input,
+.light select{
+background:white;
+color:#111;
+border:1px solid #ccc;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+💰 MoneyBoost - Ganhe com anúncios
+
+<button id="themeBtn" onclick="toggleTheme()"
+style="position:absolute;right:10px;top:10px;
+width:38px;height:38px;border-radius:50%;
+border:none;background:#ea580c;">
+🌙
+</button>
+
+</header>
+
+<!-- REGISTO -->
+<div id="registerBox">
+<div class="card">
+<h3>🆕 Criar conta</h3>
+<input id="user" placeholder="Nome de usuário">
+<input id="pass" type="password" placeholder="Palavra-passe">
+<button onclick="register()">Criar e entrar</button>
+</div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+<div class="card">
+<h3>👤 Olá <span id="username"></span></h3>
+<p>💰 Saldo: $<span id="balance">0.00</span></p>
+</div>
+
+<div class="card">
+<h3>📦 Planos</h3>
+<button onclick="setPlan(5,1)">🆓 5 anúncios/dia → $1/mês</button>
+<button onclick="setPlan(10,2.5)">🆓 10 anúncios/dia → $2.5/mês</button>
+<button onclick="setPlan(20,5)">⭐ 20 anúncios/dia → $5/mês</button>
+<button onclick="setPlan(40,10)">🔥 40 anúncios/dia → $10/mês</button>
+</div>
+
+<div class="card">
+<h3>👀 Ganhar</h3>
+<p class="small">Plano: <span id="planText">Nenhum</span></p>
+<p class="small">Restantes: <span id="adsLeft">0</span></p>
+<button onclick="watchAd()">Ver anúncio</button>
+</div>
+
+<div class="card">
+<h3>🏧 Saque</h3>
+
+<button onclick="openWithdraw()">💸 Sacar dinheiro</button>
+
+<div id="withdrawBox" class="hidden">
+
+<select id="method" onchange="changeMethod()">
+<option value="visa">💳 Visa</option>
+<option value="bank">🏦 Banco</option>
+<option value="paypal">💰 PayPal</option>
+</select>
+
+<input id="paymentInfo" placeholder="IBAN ou Email">
+<input id="amount" placeholder="mínimo $1">
+
+<button onclick="withdraw()">Confirmar saque</button>
+
+<div id="statusBox"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let balance = 0;
+let adsPerDay = 0;
+let payout = 0;
+let adsLeft = 0;
+
+// REGISTO
+function register(){
+let u=document.getElementById("user").value;
+let p=document.getElementById("pass").value;
+
+if(!u||!p) return alert("Preenche tudo");
+
+if(p.length<8) return alert("mínimo 8 letras");
+if(!/^[a-z]+$/.test(p)) return alert("só minúsculas");
+
+localStorage.setItem("user",u);
+localStorage.setItem("pass",p);
+
+enterApp(u);
+}
+
+function enterApp(user){
+document.getElementById("registerBox").classList.add("hidden");
+document.getElementById("app").classList.remove("hidden");
+document.getElementById("username").innerText=user;
+}
+
+// PLANOS
+function setPlan(ads,pay){
+
+if(ads===5 || ads===10){
+adsPerDay=ads;
+payout=pay;
+adsLeft=ads;
+
+document.getElementById("planText").innerText=
+ads+" anúncios/dia → $"+pay+"/mês";
+
+document.getElementById("adsLeft").innerText=adsLeft;
+
+alert("Plano gratuito ativado!");
+return;
+}
+
+if(ads===20 || ads===40){
+
+let ok=confirm("⭐ Plano VIP pago. Ativar?");
+if(!ok) return;
+
+let method=prompt("1-Visa | 2-PayPal");
+if(method!=="1" && method!=="2") return;
+
+let info=prompt(method==="1"?"IBAN:":"Email PayPal:");
+if(!info) return;
+
+adsPerDay=ads;
+payout=pay;
+adsLeft=ads;
+
+document.getElementById("planText").innerText=
+ads+" anúncios/dia → $"+pay+"/mês";
+
+document.getElementById("adsLeft").innerText=adsLeft;
+
+alert("Plano VIP ativado!");
+}
+}
+
+// VER ANÚNCIO
+function watchAd(){
+
+if(adsPerDay===0){
+alert("Escolhe plano");
+return;
+}
+
+if(adsLeft<=0){
+alert("Sem anúncios");
+return;
+}
+
+setTimeout(()=>{
+balance += (payout / adsPerDay);
+adsLeft--;
+
+document.getElementById("adsLeft").innerText=adsLeft;
+document.getElementById("balance").innerText=balance.toFixed(2);
+
+},1000);
+}
+
+// SAQUE
+function openWithdraw(){
+document.getElementById("withdrawBox").classList.toggle("hidden");
+}
+
+function withdraw(){
+
+let val=parseFloat(document.getElementById("amount").value);
+let method=document.getElementById("method").value;
+let info=document.getElementById("paymentInfo").value;
+
+if(isNaN(val)) return alert("inválido");
+if(val<1) return alert("mínimo $1");
+if(val>balance) return alert("sem saldo");
+if(!info) return alert("preenche dados");
+
+balance-=val;
+document.getElementById("balance").innerText=balance.toFixed(2);
+
+let box=document.getElementById("statusBox");
+
+box.innerHTML="⏳ Aguarde o pagamento...";
+
+setTimeout(()=>{
+box.innerHTML="✅ Pagamento concluído (simulado)";
+box.style.background="#ea580c";
+box.style.padding="10px";
+box.style.borderRadius="8px";
+},3000);
+}
+
+// INPUT
+function changeMethod(){
+let m=document.getElementById("method").value;
+
+if(m==="visa") paymentInfo.placeholder="IBAN Visa";
+if(m==="bank") paymentInfo.placeholder="IBAN Banco";
+if(m==="paypal") paymentInfo.placeholder="Email PayPal";
+}
+
+// TEMA
+function toggleTheme(){
+document.body.classList.toggle("light");
+
+let btn=document.getElementById("themeBtn");
+
+if(document.body.classList.contains("light")){
+btn.innerText="☀️";
+localStorage.setItem("theme","light");
+}else{
+btn.innerText="🌙";
+localStorage.setItem("theme","dark");
+}
+}
+
+window.onload=function(){
+
+let theme=localStorage.getItem("theme");
+let btn=document.getElementById("themeBtn");
+
+if(theme==="light"){
+document.body.classList.add("light");
+btn.innerText="☀️";
+}else{
+btn.innerText="🌙";
+}
+
+}
+
+</script>
+
+</body>
+</html>
